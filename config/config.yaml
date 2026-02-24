@@ -1,0 +1,25 @@
+server:
+  port: 8080
+  host: "0.0.0.0"
+
+database:
+  dsn: "postgres://ravenpair:secret@localhost:5432/ravenpair?sslmode=disable"
+  max_connections: 20
+
+eventbus:
+  backend: "nats"
+  nats:
+    url: "nats://localhost:4222"
+  redis:
+    addr: "localhost:6379"
+    stream_prefix: "ravenpair"
+
+litellm:
+  base_url: "http://localhost:4000"
+  api_key: "sk-your-key-here"
+  default_chat_model: "gpt-4o"
+  default_embed_model: "text-embedding-3-small"
+
+grpc:
+  dial_timeout: "10s"
+  max_connections_per_agent: 3

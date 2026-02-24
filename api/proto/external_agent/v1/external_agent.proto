@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package external_agent.v1;
+
+option go_package = "github.com/ravenpair/ravenpair/api/gen/external_agent/v1;externalagentv1";
+
+service ExternalAgentService {
+    rpc GetCapabilities(GetCapabilitiesRequest) returns (GetCapabilitiesResponse);
+    rpc ExecuteTask(ExecuteTaskRequest) returns (ExecuteTaskResponse);
+    rpc StreamProgress(ExecuteTaskRequest) returns (stream ProgressEvent);
+}
+
+message GetCapabilitiesRequest {}
+
+message GetCapabilitiesResponse {
+    repeated string capabilities = 1;
+}
+
+message ExecuteTaskRequest {
+    string task_id    = 1;
+    string instruction = 2;
+    bytes  metadata   = 3;
+}
+
+message ExecuteTaskResponse {
+    string output    = 1;
+    bytes  artifacts = 2;
+    string error     = 3;
+}
+
+message ProgressEvent {
+    string event        = 1;
+    string data         = 2;
+    int32  progress_pct = 3;
+}
