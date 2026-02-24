@@ -11,6 +11,42 @@ jobs:
     name: Build & Test
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ravenpair_test
+          POSTGRES_USER: ravenpair
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      RAVENPAIR_DATABASE_DSN: postgres://ravenpair:secret@localhost:5432/ravenpair_test?sslmode=disable
+      RAVENPAIR_EVENTBUS_BACKEND: redis
+      RAVENPAIR_EVENTBUS_REDIS_ADDR: localhost:6379
+      RAVENPAIR_EVENTBUS_NATS_URL: nats://localhost:4222
+      RAVENPAIR_LITELLM_BASE_URL: http://localhost:4000
+      RAVENPAIR_LITELLM_API_KEY: sk-test
+      RAVENPAIR_LITELLM_DEFAULT_CHAT_MODEL: gpt-4o
+      RAVENPAIR_LITELLM_DEFAULT_EMBED_MODEL: text-embedding-3-small
+      RAVENPAIR_SERVER_PORT: 8080
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,6 +55,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Start NATS with JetStream
+        run: docker run -d -p 4222:4222 nats:2.10-alpine -js
+
+      - name: Install golang-migrate
+        run: |
+          curl -sSL https://github.com/golang-migrate/migrate/releases/download/v4.17.1/migrate.linux-amd64.tar.gz | tar -xz
+          sudo mv migrate /usr/local/bin/migrate
+
+      - name: Run migrations
+        run: migrate -path migrations -database "$RAVENPAIR_DATABASE_DSN" up
 
       - name: Build
         run: go build ./...
