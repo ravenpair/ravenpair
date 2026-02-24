@@ -3,6 +3,7 @@ package nats
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -56,7 +57,7 @@ func (b *Bus) Publish(ctx context.Context, topic string, payload []byte) error {
 
 func (b *Bus) Subscribe(ctx context.Context, topic string, handler ports.HandlerFunc) error {
 	subject := "ravenpair." + topic
-	durableName := "ravenpair-" + topic
+	durableName := "ravenpair-" + strings.ReplaceAll(topic, ".", "_")
 
 	_, err := b.js.Subscribe(subject, func(msg *nats.Msg) {
 		m := ports.EventBusMessage{
